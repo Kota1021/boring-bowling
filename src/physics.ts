@@ -5,7 +5,7 @@
  * pin at z = LANE_LENGTH. The lane surface is at y = 0. Gutters sit lower
  * on either side so the ball falls in when it leaves the lane.
  */
-import RAPIER from '@dimforge/rapier3d-compat';
+import RAPIER from '@dimforge/rapier3d';
 
 export const LANE_WIDTH = 1.0668;       // 42 in
 export const LANE_LENGTH = 18.288;      // 60 ft from foul line to head pin
@@ -32,12 +32,15 @@ export const PIN_LAYOUT: Array<readonly [number, number]> = [
   [+PIN_SPACING * 1.5, LANE_LENGTH + 0.792],             // 10
 ] as const;
 
-let rapierReady: Promise<void> | null = null;
-
-export function initRapier(): Promise<void> {
-  if (!rapierReady) rapierReady = RAPIER.init();
-  return rapierReady;
-}
+/**
+ * The non-compat `@dimforge/rapier3d` package ships its WebAssembly module
+ * as a separate `.wasm` asset. With `vite-plugin-wasm` + `vite-plugin-top-level-await`
+ * the WASM is instantiated at module-import time, so no explicit `init()`
+ * call is needed — by the time any code below runs, the WASM module is live.
+ *
+ * Verify in DevTools → Network → filter "wasm": you should see
+ *   `rapier_wasm3d_bg.wasm` (~1.4 MB) load once on page open.
+ */
 
 export interface PinBody {
   body: RAPIER.RigidBody;

@@ -17,7 +17,6 @@ import { BowlingPhysics } from './physics';
 import { BowlingScene } from './scene';
 import { ThrowDetector, throwToLaunch } from './motion';
 import { UI } from './ui';
-import { initRapier } from './physics';
 
 type Phase = 'boot' | 'idle' | 'arming' | 'rolling' | 'counting' | 'gameover';
 
@@ -35,7 +34,8 @@ class App {
   private fallbackArmedAt = 0;
 
   async init(): Promise<void> {
-    await initRapier();
+    // Rapier's WASM is instantiated at module import time via top-level await
+    // (see src/physics.ts and vite.config.ts), so it's already live here.
     const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
     this.scene = new BowlingScene(canvas);
     this.physics = new BowlingPhysics();
