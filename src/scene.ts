@@ -304,26 +304,45 @@ export class BowlingScene {
   }
 
   updateCamera(physics: BowlingPhysics, dt: number): void {
-    const bt = physics.ball.translation();
+    // Compute a target view (pos + lookAt) per frame, then lerp camera state
+    // toward it. The view is mostly *fixed* — pin-deck cam from behind the
+    // foul line — so the framing doesn't swing when the ball travels 18 m
+    // and snaps back to its spawn.
+    const view = this.computeView(physics);
+    const k = 1 - Math.exp(-5 * dt);
+    this.camPos.lerp(view.pos, k);
+    this.camTarget.lerp(view.target, k);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camTarget);
+  }
+
+  private computeView(physics: BowlingPhysics): { pos: THREE.Vector3; target: THREE.Vector3 } {
     if (this.cameraMode === 'overhead') {
-      // wide overhead, slightly behind the head pin
-      const targetPos = new THREE.Vector3(0, 7, LANE_LENGTH * 0.5);
-      const target = new THREE.Vector3(0, 0.4, LANE_LENGTH * 0.7);
-      this.camPos.lerp(targetPos, 1 - Math.exp(-3 * dt));
-      this.camTarget.lerp(target, 1 - Math.exp(-3 * dt));
-    } else {
-      // chase: slightly behind & above the ball when active, otherwise stable
-      const followZ = physics.ballActive ? Math.max(bt.z - 2.6, -2.6) : -2.6;
-      const followX = THREE.MathUtils.clamp(bt.x * 0.4, -0.6, 0.6);
-      const targetPos = new THREE.Vector3(followX, 1.6, followZ);
-      const target = new THREE.Vector3(
-        physics.ballActive ? bt.x * 0.4 : 0,
-        0.35,
-        physics.ballActive ? Math.min(bt.z + 4, LANE_LENGTH) : LANE_LENGTH * 0.55,
-      );
-      this.camPos.lerp(targetPos, 1 - Math.exp(-4 * dt));
-      this.camTarget.lerp(target, 1 - Math.exp(-4 * dt));
+      return {
+        pos: new THREE.Vector3(0, 7, LANE_LENGTH * 0.45),
+        target: new THREE.Vector3(0, 0.4, LANE_LENGTH * 0.7),
+      };
     }
+    const bt = physics.ball.translation();
+    // Stationary cinematic "broadcast from behind the bowler" view.
+    // Only a small horizontal sway tracks the ball; depth stays fixed so we
+    // never end up looking behind ourselves when the ball passes the pins.
+    const swayX = THREE.MathUtils.clamp(bt.x * 0.12, -0.25, 0.25);
+    const targetX = THREE.MathUtils.clamp(bt.x * 0.35, -0.55, 0.55);
+    return {
+      pos: new THREE.Vector3(swayX, 1.75, -3.0),
+      target: new THREE.Vector3(targetX, 0.35, LANE_LENGTH * 0.78),
+    };
+  }
+
+  /**
+   * Hard-snap camera state to its target view. Use when switching phases
+   * (e.g. ball reset) to avoid a long lerp from the previous chase pose.
+   */
+  snapCamera(physics: BowlingPhysics): void {
+    const view = this.computeView(physics);
+    this.camPos.copy(view.pos);
+    this.camTarget.copy(view.target);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
   }

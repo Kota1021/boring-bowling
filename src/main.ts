@@ -162,6 +162,7 @@ class App {
     }
     this.preDownCount = this.physics.countDownedPins();
     this.phase = 'idle';
+    this.scene.snapCamera(this.physics);
     this.ui.setThrowEnabled(true);
   }
 
