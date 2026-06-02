@@ -37,6 +37,22 @@ npm run typecheck
 - Cloudflare Tunnel / ngrok など HTTPS トンネルを噛ませる
 - `@vitejs/plugin-basic-ssl` を導入して `vite --host --https` で自己署名証明書を使う (`vite.config.ts` を編集)
 
+## GitHub Pages にデプロイ
+
+`.github/workflows/deploy.yml` を入れてあるので、`main` に push するだけで自動デプロイされます。
+
+1. GitHub でリポジトリを作って push:
+   ```sh
+   gh repo create boring-bowling --public --source=. --remote=origin --push
+   # または手動: git remote add origin git@github.com:USER/boring-bowling.git && git push -u origin main
+   ```
+2. リポジトリ設定 → **Settings → Pages → Build and deployment → Source** を **"GitHub Actions"** にする（初回のみ）
+3. push すると Actions が走り、`https://<user>.github.io/boring-bowling/` で公開されます
+
+`vite.config.ts` の `base: './'` で相対パス出力にしているのでサブディレクトリでもそのまま動きます。GitHub Pages は HTTPS なので、iOS Safari の DeviceMotion 権限ダイアログもちゃんと出ます。
+
+カスタムドメインを使う場合は `public/CNAME` にドメイン名を 1 行で書いて push してください。
+
 ## アーキテクチャ
 
 ```
